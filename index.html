@@ -1,0 +1,930 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"/>
+<meta name="theme-color" content="#0a0a14"/>
+<meta name="mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+<meta name="apple-mobile-web-app-title" content="TrackMyPaisa"/>
+<meta name="description" content="Track your spending category-wise. Free, private, no AI."/>
+<link rel="manifest" href="manifest.json"/>
+<title>TrackMyPaisa</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Segoe UI',system-ui,sans-serif;background:#0a0a14;color:#fff;min-height:100vh;min-height:100dvh;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+/* Safe area for notch/home bar */
+#dashboard{padding-bottom:env(safe-area-inset-bottom)}
+.topbar{padding-left:max(24px,env(safe-area-inset-left));padding-right:max(24px,env(safe-area-inset-right))}
+/* Prevent text resize on orientation change */
+html{-webkit-text-size-adjust:100%}
+/* Better touch targets */
+.btn-login,.btn-sample,.btn-new,.drawer-item,.cat-card,.drawer-logout{min-height:44px}
+/* Mobile responsive */
+@media(max-width:600px){
+  .login-card{padding:28px 20px;border-radius:18px}
+  .dash-body{padding:16px}
+  .summary-row{grid-template-columns:repeat(2,1fr)!important}
+  .charts-row{grid-template-columns:1fr!important}
+  .cat-grid{grid-template-columns:repeat(2,1fr)!important}
+  .topbar{padding:0 16px;height:56px}
+  .topbar-brand .tb-name{font-size:13px}
+  .drawer{width:260px}
+  .txn-desc{max-width:160px!important}
+  .ivs-labels{flex-wrap:wrap;gap:10px}
+  .savings-chip{margin-left:0!important}
+}
+@media(max-width:380px){
+  .summary-row{grid-template-columns:1fr 1fr!important}
+  .cat-grid{grid-template-columns:repeat(2,1fr)!important}
+}
+
+
+/* ── LOGIN ── */
+#login-screen{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;padding:2rem;background:linear-gradient(160deg,#0a0a14 0%,#111827 100%)}
+.login-card{background:#111827;border:1px solid rgba(255,255,255,0.08);border-radius:24px;padding:40px;max-width:420px;width:100%;text-align:center}
+.login-brand{display:flex;align-items:center;justify-content:center;gap:12px;margin-bottom:28px}
+.login-brand-icon{width:52px;height:52px;background:linear-gradient(135deg,#10b981,#059669);border-radius:16px;display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:800;color:#fff}
+.login-brand-name{font-size:26px;font-weight:800;background:linear-gradient(90deg,#10b981,#34d399);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.login-card h2{font-size:20px;font-weight:700;margin-bottom:8px}
+.login-card .login-sub{color:rgba(255,255,255,0.4);font-size:14px;margin-bottom:28px;line-height:1.5}
+.form-group{text-align:left;margin-bottom:18px}
+.form-group label{display:block;font-size:12px;font-weight:600;color:rgba(255,255,255,0.5);letter-spacing:0.8px;text-transform:uppercase;margin-bottom:8px}
+.form-input{width:100%;background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.1);border-radius:12px;padding:13px 16px;color:#fff;font-size:15px;outline:none;transition:border-color 0.2s;font-family:inherit}
+.form-input:-webkit-autofill,.form-input:-webkit-autofill:hover,.form-input:-webkit-autofill:focus{-webkit-box-shadow:0 0 0 1000px #1a2234 inset;-webkit-text-fill-color:#fff;border-color:rgba(255,255,255,0.1)}
+.form-input:focus{border-color:#10b981;background:rgba(16,185,129,0.04);box-shadow:0 0 0 3px rgba(16,185,129,0.15)}
+.form-input::placeholder{color:rgba(255,255,255,0.25)}
+.phone-row{display:flex;gap:0;border:1px solid rgba(255,255,255,0.1);border-radius:12px;overflow:hidden;transition:border-color 0.2s,box-shadow 0.2s;background:rgba(255,255,255,0.05)}
+.phone-row:focus-within{border-color:#10b981;box-shadow:0 0 0 3px rgba(16,185,129,0.15);background:rgba(16,185,129,0.04)}
+.phone-row:has(input:-webkit-autofill){background:rgba(255,255,255,0.05)}
+.phone-prefix{background:transparent;border:none;border-right:1px solid rgba(255,255,255,0.08);padding:13px 14px;color:#fff;font-size:15px;display:flex;align-items:center;gap:6px;white-space:nowrap;font-weight:600;flex-shrink:0}
+.phone-prefix .flag{font-size:18px}
+.phone-input{flex:1;background:transparent;border:none;padding:13px 16px;color:#fff;font-size:15px;outline:none;font-family:inherit;min-width:0}
+.phone-input::placeholder{color:rgba(255,255,255,0.25)}
+.phone-input:-webkit-autofill,.phone-input:-webkit-autofill:hover,.phone-input:-webkit-autofill:focus{-webkit-box-shadow:0 0 0 1000px #141e2e inset;-webkit-text-fill-color:#fff;background:transparent}
+.btn-login{width:100%;background:linear-gradient(135deg,#10b981,#059669);border:none;color:#fff;border-radius:12px;padding:14px;cursor:pointer;font-size:15px;font-weight:700;margin-top:8px;transition:all 0.2s;font-family:inherit}
+.btn-login:hover:not(:disabled){opacity:0.9;transform:translateY(-1px)}
+.btn-login:disabled{background:rgba(255,255,255,0.08);color:rgba(255,255,255,0.25);cursor:not-allowed;transform:none}
+.login-error{color:#f87171;font-size:13px;margin-top:12px;display:none;background:rgba(248,113,113,0.08);border:1px solid rgba(248,113,113,0.2);border-radius:8px;padding:8px 12px}
+.login-note{margin-top:20px;font-size:12px;color:rgba(255,255,255,0.2)}
+
+
+/* ── UPLOAD ── */
+#upload-screen{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;padding:2rem;background:linear-gradient(160deg,#0a0a14 0%,#111827 100%)}
+.brand{display:flex;align-items:center;gap:12px;margin-bottom:32px}
+.brand-icon{width:48px;height:48px;background:linear-gradient(135deg,#10b981,#059669);border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:24px}
+.brand-name{font-size:28px;font-weight:800;background:linear-gradient(90deg,#10b981,#34d399);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.upload-card{background:#111827;border:1px solid rgba(255,255,255,0.08);border-radius:24px;padding:40px;max-width:480px;width:100%;text-align:center}
+.upload-card h2{font-size:22px;font-weight:700;margin-bottom:8px}
+.upload-card p{color:rgba(255,255,255,0.45);font-size:14px;margin-bottom:28px;line-height:1.6}
+.dropzone{border:2px dashed rgba(16,185,129,0.3);border-radius:16px;padding:36px 24px;cursor:pointer;transition:all 0.2s;background:rgba(16,185,129,0.03)}
+.dropzone:hover,.dropzone.drag{border-color:#10b981;background:rgba(16,185,129,0.07)}
+.dropzone .dz-icon{font-size:44px;margin-bottom:12px}
+.dropzone h3{font-size:16px;font-weight:600;margin-bottom:6px}
+.dropzone p{color:rgba(255,255,255,0.4);font-size:13px;margin:0}
+.dropzone .csv-badge{display:inline-block;margin-top:12px;background:rgba(16,185,129,0.15);color:#10b981;border:1px solid rgba(16,185,129,0.3);border-radius:8px;padding:4px 14px;font-size:12px;font-weight:700;letter-spacing:1px}
+#file-input{display:none}
+.divider{display:flex;align-items:center;gap:12px;margin:20px 0;color:rgba(255,255,255,0.2);font-size:12px}
+.divider::before,.divider::after{content:'';flex:1;height:1px;background:rgba(255,255,255,0.08)}
+.btn-sample{width:100%;background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.1);color:rgba(255,255,255,0.6);border-radius:12px;padding:12px;cursor:pointer;font-size:14px;font-weight:600;transition:all 0.2s}
+.btn-sample:hover{background:rgba(255,255,255,0.08);color:#fff}
+.error-box{color:#f87171;background:rgba(248,113,113,0.08);border:1px solid rgba(248,113,113,0.2);border-radius:10px;padding:10px 14px;font-size:13px;margin-top:16px;display:none;text-align:left}
+
+/* ── PROCESSING ── */
+#processing{display:none;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;text-align:center;background:#0a0a14}
+@keyframes spin{to{transform:rotate(360deg)}}
+.spinner{width:56px;height:56px;border:3px solid rgba(16,185,129,0.2);border-top-color:#10b981;border-radius:50%;animation:spin 0.8s linear infinite;margin-bottom:24px}
+.progress-bar{width:240px;height:4px;background:rgba(255,255,255,0.08);border-radius:99px;margin:20px auto 8px}
+.progress-fill{height:100%;background:linear-gradient(90deg,#10b981,#34d399);border-radius:99px;transition:width 0.4s ease;width:0%}
+
+/* ── DASHBOARD ── */
+#dashboard{display:none;min-height:100vh}
+.topbar{background:#0d1117;border-bottom:1px solid rgba(255,255,255,0.07);padding:0 24px;height:60px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:10}
+.topbar-left{display:flex;align-items:center;gap:10px;cursor:pointer}
+.topbar-avatar{width:38px;height:38px;background:linear-gradient(135deg,#10b981,#059669);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:800;color:#fff;flex-shrink:0;transition:transform 0.2s}
+.topbar-left:hover .topbar-avatar{transform:scale(1.08)}
+.topbar-hi{font-size:14px;color:rgba(255,255,255,0.6);font-weight:500}
+.topbar-hi span{color:#10b981;font-weight:700}
+.topbar-right{display:flex;align-items:center;gap:12px}
+.topbar-brand{display:flex;align-items:center;gap:8px}
+.topbar-brand .tb-icon{width:30px;height:30px;background:linear-gradient(135deg,#10b981,#059669);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:800;color:#fff}
+.topbar-brand .tb-name{font-weight:800;font-size:15px;background:linear-gradient(90deg,#10b981,#34d399);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.btn-new{background:transparent;border:1px solid rgba(255,255,255,0.12);color:rgba(255,255,255,0.6);border-radius:8px;padding:6px 16px;cursor:pointer;font-size:13px;font-weight:500;transition:all 0.2s}
+.btn-new:hover{border-color:rgba(255,255,255,0.25);color:#fff}
+/* Mobile topbar — stacks into two rows */
+@media(max-width:600px){
+  .topbar{height:auto;flex-direction:column;align-items:stretch;padding:10px 16px;gap:8px}
+  .topbar-row1{display:flex;align-items:center;justify-content:space-between}
+  .topbar-row2{display:flex;justify-content:flex-end}
+  .btn-new{width:100%;text-align:center;padding:8px 16px;font-size:13px}
+}
+@media(min-width:601px){
+  .topbar-row1{display:contents}
+  .topbar-row2{display:contents}
+}
+/* Side drawer */
+.drawer-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.6);z-index:100;opacity:0;pointer-events:none;transition:opacity 0.25s}
+.drawer-overlay.open{opacity:1;pointer-events:all}
+.drawer{position:fixed;top:0;left:0;height:100vh;width:280px;background:#0d1117;border-right:1px solid rgba(255,255,255,0.08);z-index:101;transform:translateX(-100%);transition:transform 0.28s cubic-bezier(0.4,0,0.2,1);display:flex;flex-direction:column}
+.drawer.open{transform:translateX(0)}
+.drawer-profile{padding:28px 20px 20px;border-bottom:1px solid rgba(255,255,255,0.07)}
+.drawer-avatar{width:56px;height:56px;background:linear-gradient(135deg,#10b981,#059669);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:800;color:#fff;margin-bottom:12px}
+.drawer-name{font-size:17px;font-weight:700;color:#fff;margin-bottom:3px}
+.drawer-profession{font-size:12px;color:rgba(255,255,255,0.4);margin-bottom:4px}
+.drawer-phone{font-size:12px;color:rgba(255,255,255,0.3)}
+.drawer-nav{flex:1;padding:16px 12px;overflow-y:auto}
+.drawer-section-label{font-size:11px;font-weight:700;letter-spacing:1.2px;color:rgba(255,255,255,0.25);text-transform:uppercase;padding:6px 10px;margin-top:8px;margin-bottom:4px}
+.drawer-item{display:flex;align-items:center;gap:12px;padding:11px 12px;border-radius:10px;cursor:pointer;transition:background 0.15s;color:rgba(255,255,255,0.6);font-size:14px;font-weight:500}
+.drawer-item:hover{background:rgba(255,255,255,0.05);color:#fff}
+.drawer-item.active{background:rgba(16,185,129,0.12);color:#10b981}
+.drawer-item .di-icon{font-size:18px;width:22px;text-align:center;flex-shrink:0}
+.drawer-footer{padding:16px 20px;border-top:1px solid rgba(255,255,255,0.07)}
+.drawer-logout{width:100%;background:rgba(244,63,94,0.08);border:1px solid rgba(244,63,94,0.2);color:#f87171;border-radius:10px;padding:10px;cursor:pointer;font-size:13px;font-weight:600;font-family:inherit;transition:all 0.2s}
+.drawer-logout:hover{background:rgba(244,63,94,0.15)}
+.dash-body{padding:24px;max-width:1280px;margin:0 auto}
+
+/* Summary */
+.summary-row{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:28px}
+.s-card{background:#111827;border:1px solid rgba(255,255,255,0.06);border-radius:16px;padding:18px 20px;position:relative;overflow:hidden}
+.s-card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;background:var(--accent)}
+.s-card .sc-icon{font-size:22px;margin-bottom:10px}
+.s-card .sc-label{font-size:11px;color:rgba(255,255,255,0.4);font-weight:600;letter-spacing:0.8px;text-transform:uppercase;margin-bottom:6px}
+.s-card .sc-value{font-size:22px;font-weight:800;color:#fff;margin-bottom:3px}
+.s-card .sc-sub{font-size:11px;color:rgba(255,255,255,0.35)}
+
+/* Income vs Spend */
+.ivs-bar{background:#111827;border:1px solid rgba(255,255,255,0.06);border-radius:16px;padding:20px 24px;margin-bottom:28px}
+.ivs-bar h3{font-size:14px;font-weight:700;margin-bottom:16px;color:rgba(255,255,255,0.8)}
+.ivs-track{display:flex;height:10px;border-radius:99px;overflow:hidden;margin-bottom:12px;background:rgba(255,255,255,0.05)}
+.ivs-income{background:linear-gradient(90deg,#10b981,#34d399);transition:width 0.6s ease}
+.ivs-spend{background:linear-gradient(90deg,#f43f5e,#fb7185);transition:width 0.6s ease}
+.ivs-labels{display:flex;gap:24px}
+.ivs-label{display:flex;align-items:center;gap:7px;font-size:13px}
+.ivs-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0}
+.ivs-val{font-weight:700}
+.ivs-pct{color:rgba(255,255,255,0.4);font-size:11px;margin-left:2px}
+.savings-chip{margin-left:auto;font-size:12px;font-weight:700;padding:4px 12px;border-radius:99px}
+
+/* Category cards */
+.section-title{font-size:15px;font-weight:700;margin-bottom:14px;color:rgba(255,255,255,0.85)}
+.cat-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(155px,1fr));gap:11px;margin-bottom:28px}
+.cat-card{background:#111827;border:1.5px solid rgba(255,255,255,0.06);border-radius:14px;padding:16px;cursor:pointer;transition:all 0.15s;position:relative;overflow:hidden}
+.cat-card:hover{border-color:rgba(255,255,255,0.15);transform:translateY(-1px)}
+.cat-card.active{border-width:2px}
+.cat-card .cc-bar{position:absolute;bottom:0;left:0;height:3px;border-radius:0 3px 3px 0;opacity:0.8}
+.cat-card .cc-top{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:10px}
+.cat-card .cc-icon{font-size:24px;line-height:1}
+.cat-card .cc-pct{font-size:11px;font-weight:700;padding:2px 7px;border-radius:99px}
+.cat-card .cc-name{font-size:11px;font-weight:600;color:rgba(255,255,255,0.7);margin-bottom:5px;line-height:1.3}
+.cat-card .cc-amount{font-size:17px;font-weight:800;margin-bottom:3px}
+.cat-card .cc-count{font-size:10px;color:rgba(255,255,255,0.35)}
+
+/* Charts */
+.charts-row{display:grid;grid-template-columns:1.4fr 0.6fr;gap:16px;margin-bottom:28px}
+.chart-card{background:#111827;border:1px solid rgba(255,255,255,0.06);border-radius:16px;padding:20px}
+.chart-card h3{font-size:13px;font-weight:700;margin-bottom:16px;color:rgba(255,255,255,0.7)}
+.chart-wrap{position:relative}
+
+/* Spend over time */
+.time-card{background:#111827;border:1px solid rgba(255,255,255,0.06);border-radius:16px;padding:20px;margin-bottom:28px}
+.time-card h3{font-size:13px;font-weight:700;margin-bottom:4px;color:rgba(255,255,255,0.7)}
+.time-card p{font-size:11px;color:rgba(255,255,255,0.3);margin-bottom:16px}
+
+/* Transactions */
+.txn-card{background:#111827;border:1px solid rgba(255,255,255,0.06);border-radius:16px;padding:20px;margin-bottom:28px}
+.txn-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
+.txn-header h3{font-size:13px;font-weight:700;color:rgba(255,255,255,0.7)}
+.btn-clear{background:transparent;border:1px solid rgba(255,255,255,0.1);color:rgba(255,255,255,0.4);border-radius:6px;padding:4px 10px;cursor:pointer;font-size:11px}
+.btn-clear:hover{border-color:rgba(255,255,255,0.2);color:rgba(255,255,255,0.7)}
+.txn-list{display:flex;flex-direction:column;gap:6px}
+.txn-row{display:flex;align-items:center;justify-content:space-between;padding:10px 12px;background:rgba(255,255,255,0.02);border-radius:10px;border:1px solid rgba(255,255,255,0.04);transition:background 0.15s}
+.txn-row:hover{background:rgba(255,255,255,0.04)}
+.txn-left{display:flex;align-items:center;gap:10px}
+.txn-icon{width:36px;height:36px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:17px;flex-shrink:0}
+.txn-desc{font-weight:600;font-size:13px;color:#fff;margin-bottom:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:260px}
+.txn-meta{display:flex;align-items:center;gap:6px}
+.txn-date{font-size:10px;color:rgba(255,255,255,0.3)}
+.txn-cat{font-size:10px;font-weight:600;padding:1px 7px;border-radius:99px;cursor:pointer;white-space:nowrap}
+.txn-amount{font-weight:700;font-size:14px;white-space:nowrap}
+.txn-amount.debit{color:#f87171}
+.txn-amount.credit{color:#34d399}
+
+/* ── FOOTER ── */
+.made-by{text-align:center;padding:12px;font-size:11px;color:rgba(255,255,255,0.18);letter-spacing:0.4px;user-select:none}
+.made-by span{color:rgba(255,255,255,0.32);font-weight:600}
+.dash-footer{text-align:center;padding:8px 24px 20px;font-size:11px;color:rgba(255,255,255,0.15);letter-spacing:0.4px}
+.dash-footer span{color:rgba(255,255,255,0.28);font-weight:600}
+</style>
+</head>
+<body>
+
+<!-- ── LOGIN ── -->
+<div id="login-screen">
+  <div class="login-card">
+    <div class="login-brand">
+      <div class="login-brand-icon">₹</div>
+      <div class="login-brand-name">TrackMyPaisa</div>
+    </div>
+    <h2>Welcome! Let's get started 👋</h2>
+    <p class="login-sub">Enter your details to track your spending.<br/>No password, no OTP — just your name and number.</p>
+    <div class="form-group">
+      <label>Mobile Number <span style="color:#f87171">*</span></label>
+      <div class="phone-row">
+        <div class="phone-prefix"><span class="flag">🇮🇳</span> +91</div>
+        <input type="tel" id="login-phone" class="phone-input" placeholder="98765 43210" maxlength="10" autocomplete="tel"/>
+      </div>
+    </div>
+    <div class="form-group">
+      <label>Your Name <span style="color:#f87171">*</span></label>
+      <input type="text" id="login-name" class="form-input" placeholder="e.g. MS Dhoni" autocomplete="given-name"/>
+    </div>
+    <div class="form-group">
+      <label>Profession <span style="color:#f87171">*</span></label>
+      <input type="text" id="login-profession" class="form-input" placeholder="e.g. Software Engineer" autocomplete="organization-title"/>
+    </div>
+    <button class="btn-login" id="btn-login" onclick="doLogin()" disabled>Continue →</button>
+    <div id="login-error" class="login-error"></div>
+    <p class="login-note">🔒 Your data never leaves your device</p>
+  </div>
+  <div class="made-by">Made with ♥ by <span>Anjali Keshan</span></div>
+</div>
+
+<!-- ── UPLOAD ── -->
+<div id="upload-screen">
+  <div class="brand">
+    <div class="brand-icon">₹</div>
+    <div class="brand-name">TrackMyPaisa</div>
+  </div>
+  <div class="upload-card">
+    <h2 id="upload-greeting">Upload your statement 👇</h2>
+    <p>Instant category-wise breakdown — no AI, completely free.</p>
+    <div class="dropzone" id="dropzone" onclick="document.getElementById('file-input').click()">
+      <div class="dz-icon">📊</div>
+      <h3>Drop your CSV here</h3>
+      <p>or click to browse</p>
+      <span class="csv-badge">CSV ONLY</span>
+      <input type="file" id="file-input" accept=".csv"/>
+    </div>
+    <div class="divider">or</div>
+    <button class="btn-sample" onclick="loadSample()">✨ Try with sample data</button>
+    <div id="error-box" class="error-box"></div>
+  </div>
+  <p style="margin-top:20px;font-size:12px;color:rgba(255,255,255,0.2)">Works with HDFC · ICICI · SBI · Axis · Any Indian bank CSV</p>
+  <div class="made-by" style="margin-top:10px">Made with ♥ by <span>Anjali Keshan</span></div>
+</div>
+
+<!-- ── PROCESSING ── -->
+<div id="processing">
+  <div class="spinner"></div>
+  <h2 style="margin-bottom:8px;font-size:18px">Analyzing your statement</h2>
+  <p id="proc-msg" style="color:rgba(255,255,255,0.4);font-size:14px">Reading file…</p>
+  <div class="progress-bar"><div class="progress-fill" id="prog-fill"></div></div>
+  <p id="prog-pct" style="color:rgba(255,255,255,0.25);font-size:12px;margin-top:6px">0%</p>
+</div>
+
+<!-- ── DASHBOARD ── -->
+<div id="dashboard">
+  <!-- Side Drawer -->
+  <div class="drawer-overlay" id="drawer-overlay" onclick="closeDrawer()"></div>
+  <div class="drawer" id="drawer">
+    <div class="drawer-profile">
+      <div class="drawer-avatar" id="drawer-avatar">R</div>
+      <div class="drawer-name" id="drawer-name">Rahul Sharma</div>
+      <div class="drawer-profession" id="drawer-profession">Software Engineer</div>
+      <div class="drawer-phone" id="drawer-phone">🇮🇳 +91 98765 43210</div>
+    </div>
+    <div class="drawer-nav">
+      <div class="drawer-section-label">Main</div>
+      <div class="drawer-item active" id="menu-dashboard" onclick="menuGo('dashboard')"><span class="di-icon">📊</span> Dashboard</div>
+      <div class="drawer-item" id="menu-transactions" onclick="menuGo('transactions')"><span class="di-icon">💳</span> Transactions</div>
+      <div class="drawer-item" id="menu-upload" onclick="menuGo('upload-new')"><span class="di-icon">📂</span> Upload New</div>
+      <div class="drawer-section-label">Analytics</div>
+      <div class="drawer-item" id="menu-trends" onclick="menuGo('trends')"><span class="di-icon">📈</span> Spend Trends</div>
+      <div class="drawer-item" id="menu-categories" onclick="menuGo('categories')"><span class="di-icon">🏷️</span> Categories</div>
+      <div class="drawer-section-label">Account</div>
+      <div class="drawer-item" id="menu-settings" onclick="menuGo('settings')"><span class="di-icon">👤</span> My Profile</div>
+    </div>
+    <div class="drawer-footer">
+      <button class="drawer-logout" onclick="logout()">🚪 Logout</button>
+    </div>
+  </div>
+
+  <div class="topbar">
+    <div class="topbar-row1">
+      <div class="topbar-left" onclick="openDrawer()">
+        <div class="topbar-avatar" id="topbar-avatar">R</div>
+        <div class="topbar-hi">Hi, <span id="topbar-username">there</span> 👋</div>
+      </div>
+      <div class="topbar-brand">
+        <div class="tb-icon">₹</div>
+        <div class="tb-name">TrackMyPaisa</div>
+      </div>
+    </div>
+    <div class="topbar-row2">
+      <button class="btn-new" onclick="reset()">↑ Upload New</button>
+    </div>
+  </div>
+  <div class="dash-body">
+    <div class="summary-row" id="summary-row"></div>
+    <div class="ivs-bar" id="ivs-bar"></div>
+    <div class="time-card">
+      <h3>Spend Over Time</h3>
+      <p>Daily cumulative spending across your statement period</p>
+      <div style="position:relative;height:200px"><canvas id="time-chart"></canvas></div>
+    </div>
+    <div class="charts-row">
+      <div class="chart-card">
+        <h3>Top Categories</h3>
+        <div class="chart-wrap" id="bar-wrap"><canvas id="bar-chart"></canvas></div>
+      </div>
+      <div class="chart-card">
+        <h3>Distribution</h3>
+        <div class="chart-wrap" style="height:260px"><canvas id="pie-chart"></canvas></div>
+      </div>
+    </div>
+    <div class="section-title" id="cat-section-title">Spend by Category</div>
+    <div class="cat-grid" id="cat-grid"></div>
+    <div class="txn-card">
+      <div class="txn-header">
+        <h3 id="txn-title">All Transactions</h3>
+        <button class="btn-clear" id="btn-clear" onclick="clearFilter()" style="display:none">Clear filter ✕</button>
+      </div>
+      <div class="txn-list" id="txn-list"></div>
+    </div>
+    <div class="dash-footer">Made with ♥ by <span>Anjali Keshan</span></div>
+  </div>
+</div>
+
+<script>
+// ── CATEGORIES ────────────────────────────────────────────────────────────────
+const CATS = {
+  "Income":            {icon:"💰", color:"#10b981"},
+  "Food & Dining":     {icon:"🍽️", color:"#f97316"},
+  "Groceries":         {icon:"🛒", color:"#22c55e"},
+  "Online Shopping":   {icon:"🛍️", color:"#6366f1"},
+  "Fuel":              {icon:"⛽", color:"#f59e0b"},
+  "Transportation":    {icon:"🚗", color:"#06b6d4"},
+  "Travel":            {icon:"✈️", color:"#3b82f6"},
+  "Healthcare":        {icon:"🏥", color:"#f43f5e"},
+  "Entertainment":     {icon:"🎬", color:"#ec4899"},
+  "Subscriptions":     {icon:"📱", color:"#8b5cf6"},
+  "Utilities & Bills": {icon:"⚡", color:"#eab308"},
+  "Education":         {icon:"📚", color:"#14b8a6"},
+  "Investments":       {icon:"📈", color:"#059669"},
+  "Insurance":         {icon:"🛡️", color:"#0ea5e9"},
+  "EMI / Loan":        {icon:"🏦", color:"#a855f7"},
+  "Rent":              {icon:"🏠", color:"#fb923c"},
+  "ATM / Cash":        {icon:"🏧", color:"#64748b"},
+  "Transfers":         {icon:"💸", color:"#94a3b8"},
+  "Personal Care":     {icon:"💇", color:"#d946ef"},
+  "Recharge & Mobile": {icon:"📶", color:"#4ade80"},
+  "Charity & Gifts":   {icon:"🎁", color:"#facc15"},
+  "Other":             {icon:"📦", color:"#6b7280"},
+};
+
+// ── KEYWORD RULES ─────────────────────────────────────────────────────────────
+const INCOME_RE = /salary|credited by|credit by|neft cr|imps cr|salary credit|income|payroll|stipend|freelance|dividend|interest credit|refund|cashback|reversal/i;
+
+const DEBIT_RULES = [
+  ["Groceries",         /bigbasket|blinkit|zepto|dmart|reliance smart|reliance fresh|natures basket|otipy|grofers|milkbasket|grocery|kirana|supermarket/i],
+  ["Food & Dining",     /zomato|swiggy|dominos|pizza|kfc|mcdonalds|subway|starbucks|cafe|restaurant|biryani|haldirams|food|dining|burger|dosa/i],
+  ["Fuel",              /petrol|diesel|hpcl|bpcl|indian oil|shell|fuel pump|hp petrol|ev charg/i],
+  ["Transportation",    /uber|ola cab|rapido|metro|fasttag|toll|parking|auto ride/i],
+  ["Travel",            /indigo|air india|spicejet|vistara|irctc|makemytrip|goibibo|yatra|hotel|resort|airbnb|oyo|flight|airlines/i],
+  ["Healthcare",        /apollo|medplus|manipal|fortis|max hospital|cipla|1mg|pharmeasy|pharmacy|hospital|clinic|doctor|lab test|diagnostic|dental/i],
+  ["Entertainment",     /bookmyshow|pvr|inox|cinepolis|gaming|concert|event|stadium/i],
+  ["Subscriptions",     /netflix|spotify|amazon prime|disney|hotstar|youtube premium|zee5|sonyliv|subscription/i],
+  ["Utilities & Bills", /electricity|bescom|mseb|tata power|adani electric|water bill|gas bill|broadband|jiofiber|act fiber|airtel fiber|bbmp|municipality|maintenance/i],
+  ["Education",         /udemy|coursera|byju|unacademy|vedantu|school fee|college fee|tuition|coaching|education/i],
+  ["Investments",       /zerodha|groww|kuvera|ppfas|nps|mutual fund|sip|stocks|shares|fd booking|recurring deposit/i],
+  ["Insurance",         /lic|star health|hdfc ergo|bajaj allianz|icici lombard|insurance/i],
+  ["EMI / Loan",        /\bemi\b|home loan|car loan|personal loan|loan emi/i],
+  ["Rent",              /\brent\b|society maintenance|house rent|flat rent|pg payment/i],
+  ["ATM / Cash",        /atm|cash withdrawal|cash advance/i],
+  ["Transfers",         /upi transfer|neft|imps|rtgs|sent to|transfer to/i],
+  ["Personal Care",     /salon|spa|\bgym\b|cult.fit|fitness|haircut|beauty|cosmetics/i],
+  ["Recharge & Mobile", /recharge|airtel mobile|vi mobile|vodafone|jio recharge|tata sky|dth/i],
+  ["Charity & Gifts",   /donation|temple|church|charity|gift|iskcon|ngo/i],
+  ["Online Shopping",   /amazon|flipkart|myntra|ajio|nykaa|meesho|lenskart|decathlon|jabong|snapdeal|croma/i],
+];
+
+function categorise(desc, isCredit) {
+  if (isCredit || INCOME_RE.test(desc)) return "Income";
+  for (const [cat, re] of DEBIT_RULES) if (re.test(desc)) return cat;
+  return "Other";
+}
+
+// ── CSV PARSER ────────────────────────────────────────────────────────────────
+function normaliseDate(raw) {
+  if (!raw) return "";
+  const M = {jan:"01",feb:"02",mar:"03",apr:"04",may:"05",jun:"06",jul:"07",aug:"08",sep:"09",oct:"10",nov:"11",dec:"12"};
+  const m = raw.match(/^(\d{1,2})[-\/]([a-zA-Z]{3})[-\/](\d{2,4})$/);
+  if (m) { const y = m[3].length===2?"20"+m[3]:m[3]; return `${m[1].padStart(2,"0")}/${M[m[2].toLowerCase()]||"01"}/${y}`; }
+  return raw.replace(/-/g,"/");
+}
+
+function splitRow(line) {
+  const r=[]; let c="",q=false;
+  for(const ch of line){ if(ch==='"'){q=!q;}else if(ch===','&&!q){r.push(c);c="";}else c+=ch; }
+  r.push(c); return r;
+}
+
+function parseCSV(text) {
+  const lines = text.trim().split(/\r?\n/).filter(l=>l.trim());
+  if (lines.length < 2) return [];
+  const hdrs = lines[0].split(",").map(h=>h.trim().replace(/"/g,"").toLowerCase());
+  const ci = (...ns) => { for(const n of ns){const i=hdrs.indexOf(n);if(i>=0)return i;} return -1; };
+  const dI = ci("date","transaction date","txn date","value date","posting date");
+  const nI = ci("description","narration","particulars","merchant","details","remarks","transaction description");
+  const aI = ci("amount","transaction amount","txn amount","debit amount","debit");
+  const tI = ci("type","debit/credit","transaction type","cr/dr","credit/debit","dr/cr");
+  const results = [];
+  for (let i=1;i<lines.length;i++) {
+    const row = splitRow(lines[i]);
+    const g = idx => idx>=0?(row[idx]||"").replace(/"/g,"").trim():"";
+    const rawAmt = g(aI).replace(/[₹$,\s]/g,"");
+    const amount = parseFloat(rawAmt);
+    if (!rawAmt||isNaN(amount)||amount<=0) continue;
+    const rawType = g(tI).toLowerCase();
+    const isCredit = /credit|payment received|cashback|reversal/.test(rawType);
+    const desc = g(nI)||"Transaction";
+    if (/opening balance|closing balance|balance forward|interest charge|gst on interest|finance charge/i.test(desc)) continue;
+    results.push({ date:normaliseDate(g(dI)), description:desc, amount, isCredit, category:categorise(desc,isCredit) });
+  }
+  return results;
+}
+
+// ── SAMPLE DATA ───────────────────────────────────────────────────────────────
+const SAMPLE = [
+  {date:"01/01/2024",description:"SALARY CREDIT JAN",amount:90000,isCredit:true,category:"Income"},
+  {date:"02/01/2024",description:"ZOMATO ORDER",amount:480,isCredit:false,category:"Food & Dining"},
+  {date:"03/01/2024",description:"AMAZON INDIA ONLINE",amount:2199,isCredit:false,category:"Online Shopping"},
+  {date:"04/01/2024",description:"UBER TRIP",amount:195,isCredit:false,category:"Transportation"},
+  {date:"05/01/2024",description:"NETFLIX SUBSCRIPTION",amount:649,isCredit:false,category:"Subscriptions"},
+  {date:"06/01/2024",description:"BIGBASKET GROCERY",amount:1875,isCredit:false,category:"Groceries"},
+  {date:"07/01/2024",description:"APOLLO PHARMACY",amount:620,isCredit:false,category:"Healthcare"},
+  {date:"08/01/2024",description:"HPCL PETROL PUMP",amount:2000,isCredit:false,category:"Fuel"},
+  {date:"09/01/2024",description:"BOOKMYSHOW PVR",amount:540,isCredit:false,category:"Entertainment"},
+  {date:"10/01/2024",description:"IRCTC TRAIN TICKET",amount:1450,isCredit:false,category:"Travel"},
+  {date:"11/01/2024",description:"HDFC HOME LOAN EMI",amount:14500,isCredit:false,category:"EMI / Loan"},
+  {date:"12/01/2024",description:"SWIGGY FOOD ORDER",amount:360,isCredit:false,category:"Food & Dining"},
+  {date:"13/01/2024",description:"MYNTRA FASHION",amount:3400,isCredit:false,category:"Online Shopping"},
+  {date:"14/01/2024",description:"OLA RIDE",amount:220,isCredit:false,category:"Transportation"},
+  {date:"15/01/2024",description:"SPOTIFY PREMIUM",amount:119,isCredit:false,category:"Subscriptions"},
+  {date:"16/01/2024",description:"BESCOM ELECTRICITY",amount:1350,isCredit:false,category:"Utilities & Bills"},
+  {date:"17/01/2024",description:"DMART RETAIL",amount:2650,isCredit:false,category:"Groceries"},
+  {date:"18/01/2024",description:"GROWW SIP",amount:5000,isCredit:false,category:"Investments"},
+  {date:"19/01/2024",description:"UDEMY COURSE",amount:999,isCredit:false,category:"Education"},
+  {date:"20/01/2024",description:"STAR HEALTH INSURANCE",amount:2800,isCredit:false,category:"Insurance"},
+  {date:"21/01/2024",description:"HOUSE RENT JAN",amount:18000,isCredit:false,category:"Rent"},
+  {date:"22/01/2024",description:"AIRTEL RECHARGE",amount:299,isCredit:false,category:"Recharge & Mobile"},
+  {date:"23/01/2024",description:"NATURALS SALON",amount:750,isCredit:false,category:"Personal Care"},
+  {date:"24/01/2024",description:"INDIGO FLIGHT",amount:5200,isCredit:false,category:"Travel"},
+  {date:"25/01/2024",description:"ATM CASH WITHDRAWAL",amount:3000,isCredit:false,category:"ATM / Cash"},
+  {date:"26/01/2024",description:"DOMINOS PIZZA",amount:520,isCredit:false,category:"Food & Dining"},
+  {date:"27/01/2024",description:"ZERODHA STOCKS",amount:8000,isCredit:false,category:"Investments"},
+  {date:"28/01/2024",description:"LIC PREMIUM",amount:3500,isCredit:false,category:"Insurance"},
+  {date:"29/01/2024",description:"BLINKIT GROCERY",amount:670,isCredit:false,category:"Groceries"},
+  {date:"30/01/2024",description:"RAPIDO BIKE",amount:85,isCredit:false,category:"Transportation"},
+  {date:"31/01/2024",description:"ISKCON DONATION",amount:500,isCredit:false,category:"Charity & Gifts"},
+  {date:"01/02/2024",description:"SALARY CREDIT FEB",amount:90000,isCredit:true,category:"Income"},
+  {date:"02/02/2024",description:"FLIPKART SALE",amount:4100,isCredit:false,category:"Online Shopping"},
+  {date:"03/02/2024",description:"SWIGGY INSTAMART",amount:910,isCredit:false,category:"Groceries"},
+  {date:"04/02/2024",description:"AMAZON PRIME",amount:1499,isCredit:false,category:"Subscriptions"},
+  {date:"05/02/2024",description:"BPCL PETROL",amount:1800,isCredit:false,category:"Fuel"},
+  {date:"06/02/2024",description:"MANIPAL HOSPITAL",amount:3200,isCredit:false,category:"Healthcare"},
+  {date:"07/02/2024",description:"TATA POWER BILL",amount:980,isCredit:false,category:"Utilities & Bills"},
+  {date:"08/02/2024",description:"MAKEMYTRIP HOTEL",amount:6500,isCredit:false,category:"Travel"},
+  {date:"09/02/2024",description:"BYJU SUBSCRIPTION",amount:2000,isCredit:false,category:"Education"},
+  {date:"10/02/2024",description:"HDFC HOME LOAN EMI",amount:14500,isCredit:false,category:"EMI / Loan"},
+  {date:"11/02/2024",description:"UPI TRANSFER RAHUL",amount:2000,isCredit:false,category:"Transfers"},
+  {date:"12/02/2024",description:"ZEPTO GROCERY",amount:540,isCredit:false,category:"Groceries"},
+  {date:"13/02/2024",description:"JIOFIBER BROADBAND",amount:999,isCredit:false,category:"Utilities & Bills"},
+  {date:"14/02/2024",description:"RESTAURANT DINNER",amount:2800,isCredit:false,category:"Food & Dining"},
+  {date:"15/02/2024",description:"ZOMATO ORDER",amount:430,isCredit:false,category:"Food & Dining"},
+  {date:"16/02/2024",description:"TATA SKY DTH",amount:350,isCredit:false,category:"Recharge & Mobile"},
+  {date:"17/02/2024",description:"CULT FIT GYM",amount:1800,isCredit:false,category:"Personal Care"},
+  {date:"18/02/2024",description:"AIR INDIA FLIGHT",amount:7200,isCredit:false,category:"Travel"},
+  {date:"19/02/2024",description:"RELIANCE SMART GROCERY",amount:2100,isCredit:false,category:"Groceries"},
+  {date:"20/02/2024",description:"AMAZON SHOPPING",amount:1899,isCredit:false,category:"Online Shopping"},
+  {date:"21/02/2024",description:"KUVERA MUTUAL FUND",amount:3000,isCredit:false,category:"Investments"},
+  {date:"22/02/2024",description:"FASTTAG TOLL",amount:500,isCredit:false,category:"Transportation"},
+  {date:"23/02/2024",description:"ATM WITHDRAWAL",amount:2000,isCredit:false,category:"ATM / Cash"},
+  {date:"24/02/2024",description:"COURSERA COURSE",amount:4500,isCredit:false,category:"Education"},
+  {date:"25/02/2024",description:"HDFC ERGO INSURANCE",amount:8500,isCredit:false,category:"Insurance"},
+  {date:"26/02/2024",description:"MEESHO ORDER",amount:890,isCredit:false,category:"Online Shopping"},
+  {date:"27/02/2024",description:"BBMP PROPERTY TAX",amount:1200,isCredit:false,category:"Utilities & Bills"},
+  {date:"28/02/2024",description:"SWIGGY FOOD",amount:510,isCredit:false,category:"Food & Dining"},
+  {date:"01/03/2024",description:"SALARY CREDIT MAR",amount:90000,isCredit:true,category:"Income"},
+  {date:"02/03/2024",description:"INDIAN OIL PETROL",amount:1600,isCredit:false,category:"Fuel"},
+  {date:"03/03/2024",description:"MEDPLUS PHARMACY",amount:480,isCredit:false,category:"Healthcare"},
+  {date:"04/03/2024",description:"DISNEY PLUS HOTSTAR",amount:299,isCredit:false,category:"Subscriptions"},
+  {date:"05/03/2024",description:"UBER RIDE",amount:310,isCredit:false,category:"Transportation"},
+  {date:"06/03/2024",description:"NPS CONTRIBUTION",amount:2000,isCredit:false,category:"Investments"},
+  {date:"07/03/2024",description:"HOUSE RENT MARCH",amount:18000,isCredit:false,category:"Rent"},
+  {date:"08/03/2024",description:"VI RECHARGE",amount:479,isCredit:false,category:"Recharge & Mobile"},
+  {date:"09/03/2024",description:"AJIO CLOTHING",amount:2200,isCredit:false,category:"Online Shopping"},
+  {date:"10/03/2024",description:"HDFC HOME LOAN EMI",amount:14500,isCredit:false,category:"EMI / Loan"},
+  {date:"11/03/2024",description:"NATURE BASKET GROCERY",amount:1650,isCredit:false,category:"Groceries"},
+  {date:"12/03/2024",description:"SPICEJET FLIGHT",amount:4800,isCredit:false,category:"Travel"},
+  {date:"13/03/2024",description:"UNACADEMY",amount:1500,isCredit:false,category:"Education"},
+  {date:"14/03/2024",description:"MAX HOSPITAL",amount:800,isCredit:false,category:"Healthcare"},
+  {date:"15/03/2024",description:"YOUTUBE PREMIUM",amount:129,isCredit:false,category:"Subscriptions"},
+  {date:"16/03/2024",description:"RAPIDO AUTO",amount:120,isCredit:false,category:"Transportation"},
+  {date:"17/03/2024",description:"GIFT PURCHASE",amount:1500,isCredit:false,category:"Charity & Gifts"},
+  {date:"18/03/2024",description:"ZERODHA FUND",amount:6000,isCredit:false,category:"Investments"},
+  {date:"19/03/2024",description:"BESCOM ELECTRICITY",amount:1420,isCredit:false,category:"Utilities & Bills"},
+  {date:"20/03/2024",description:"HALDIRAMS RESTAURANT",amount:680,isCredit:false,category:"Food & Dining"},
+  {date:"21/03/2024",description:"DECATHLON SPORTS",amount:2400,isCredit:false,category:"Online Shopping"},
+  {date:"22/03/2024",description:"PPFAS SIP",amount:5000,isCredit:false,category:"Investments"},
+  {date:"23/03/2024",description:"BAJAJ ALLIANZ",amount:4200,isCredit:false,category:"Insurance"},
+  {date:"24/03/2024",description:"ATM WITHDRAWAL HDFC",amount:4000,isCredit:false,category:"ATM / Cash"},
+  {date:"25/03/2024",description:"SOCIETY MAINTENANCE",amount:2500,isCredit:false,category:"Rent"},
+  {date:"26/03/2024",description:"AIRTEL BROADBAND",amount:849,isCredit:false,category:"Utilities & Bills"},
+  {date:"27/03/2024",description:"OTIPY GROCERY",amount:980,isCredit:false,category:"Groceries"},
+  {date:"28/03/2024",description:"ZOMATO FOOD ORDER",amount:390,isCredit:false,category:"Food & Dining"},
+  {date:"29/03/2024",description:"NYKAA SKINCARE",amount:1100,isCredit:false,category:"Personal Care"},
+  {date:"30/03/2024",description:"UPI TRANSFER PRIYA",amount:1500,isCredit:false,category:"Transfers"},
+];
+
+
+// ── LOGIN ────────────────────────────────────────────────────────────────────
+let currentUser = null;
+
+function showScreen(name) {
+  document.getElementById("login-screen").style.display  = name==="login"  ? "flex"  : "none";
+  document.getElementById("upload-screen").style.display = name==="upload" ? "flex"  : "none";
+  document.getElementById("processing").style.display    = name==="processing" ? "flex" : "none";
+  document.getElementById("dashboard").style.display     = name==="dashboard" ? "block" : "none";
+}
+
+function doLogin() {
+  const name       = document.getElementById("login-name").value.trim();
+  const phone      = document.getElementById("login-phone").value.trim().replace(/ /g,"");
+  const profession = document.getElementById("login-profession").value.trim();
+  const errEl      = document.getElementById("login-error");
+  errEl.style.display = "none";
+  if (!/^[0-9]{10}$/.test(phone)) { errEl.textContent = "Please enter a valid 10-digit mobile number."; errEl.style.display = "block"; return; }
+  if (!name)  { errEl.textContent = "Please enter your name."; errEl.style.display = "block"; return; }
+  if (!profession) { errEl.textContent = "Please enter your profession."; errEl.style.display = "block"; return; }
+  currentUser = { name, phone, profession };
+  const firstName = name.split(" ")[0];
+  const initial   = firstName[0].toUpperCase();
+  // Topbar
+  document.getElementById("topbar-username").textContent = firstName;
+  document.getElementById("topbar-avatar").textContent   = initial;
+  // Drawer
+  document.getElementById("drawer-avatar").textContent     = initial;
+  document.getElementById("drawer-name").textContent       = name;
+  document.getElementById("drawer-profession").textContent = profession;
+  document.getElementById("drawer-phone").textContent      = "🇮🇳 +91 " + phone.slice(0,5) + " " + phone.slice(5);
+  // Upload greeting
+  document.getElementById("upload-greeting").textContent = `Hey ${firstName}, upload your statement 👇`;
+  showScreen("upload");
+}
+
+function openDrawer() {
+  document.getElementById("drawer").classList.add("open");
+  document.getElementById("drawer-overlay").classList.add("open");
+}
+function closeDrawer() {
+  document.getElementById("drawer").classList.remove("open");
+  document.getElementById("drawer-overlay").classList.remove("open");
+}
+// ── MENU NAVIGATION ─────────────────────────────────────────────────────────
+function menuGo(section) {
+  closeDrawer();
+  // Update active state
+  document.querySelectorAll(".drawer-item").forEach(el => el.classList.remove("active"));
+
+  if (section === "dashboard") {
+    document.getElementById("menu-dashboard").classList.add("active");
+    // Scroll to top of dashboard
+    document.querySelector(".dash-body").scrollIntoView({behavior:"smooth"});
+
+  } else if (section === "transactions") {
+    document.getElementById("menu-transactions").classList.add("active");
+    // Scroll to transaction list
+    const txnCard = document.querySelector(".txn-card");
+    if (txnCard) txnCard.scrollIntoView({behavior:"smooth", block:"start"});
+
+  } else if (section === "upload-new") {
+    document.getElementById("menu-upload").classList.add("active");
+    reset();
+
+  } else if (section === "trends") {
+    document.getElementById("menu-trends").classList.add("active");
+    // Scroll to spend over time chart
+    const timeCard = document.querySelector(".time-card");
+    if (timeCard) timeCard.scrollIntoView({behavior:"smooth", block:"start"});
+
+  } else if (section === "categories") {
+    document.getElementById("menu-categories").classList.add("active");
+    // Scroll to category grid
+    const catGrid = document.querySelector(".cat-grid");
+    if (catGrid) catGrid.scrollIntoView({behavior:"smooth", block:"start"});
+
+  } else if (section === "settings") {
+    document.getElementById("menu-settings").classList.add("active");
+    // Show profile modal
+    showProfileModal();
+  }
+}
+
+function showProfileModal() {
+  // Remove existing modal if any
+  const existing = document.getElementById("profile-modal");
+  if (existing) existing.remove();
+
+  const user = currentUser || {};
+  const firstName = (user.name||"User").split(" ")[0];
+  const initial = firstName[0].toUpperCase();
+
+  const modal = document.createElement("div");
+  modal.id = "profile-modal";
+  modal.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,0.7);z-index:200;display:flex;align-items:center;justify-content:center;padding:20px";
+  modal.innerHTML = `
+    <div style="background:#111827;border:1px solid rgba(255,255,255,0.1);border-radius:20px;padding:32px;max-width:340px;width:100%;text-align:center;position:relative">
+      <button onclick="document.getElementById('profile-modal').remove()" style="position:absolute;top:14px;right:16px;background:transparent;border:none;color:rgba(255,255,255,0.4);font-size:20px;cursor:pointer;line-height:1">✕</button>
+      <div style="width:64px;height:64px;background:linear-gradient(135deg,#10b981,#059669);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:800;color:#fff;margin:0 auto 16px">${initial}</div>
+      <div style="font-size:20px;font-weight:700;margin-bottom:4px">${user.name||"User"}</div>
+      <div style="font-size:13px;color:#10b981;font-weight:600;margin-bottom:16px">${user.profession||""}</div>
+      <div style="background:rgba(255,255,255,0.04);border-radius:12px;padding:14px;text-align:left">
+        <div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid rgba(255,255,255,0.06)">
+          <span style="font-size:12px;color:rgba(255,255,255,0.4)">Mobile</span>
+          <span style="font-size:13px;font-weight:600">🇮🇳 +91 ${(user.phone||"").slice(0,5)} ${(user.phone||"").slice(5)}</span>
+        </div>
+        <div style="display:flex;justify-content:space-between;padding:6px 0">
+          <span style="font-size:12px;color:rgba(255,255,255,0.4)">Profession</span>
+          <span style="font-size:13px;font-weight:600">${user.profession||"—"}</span>
+        </div>
+      </div>
+      <button onclick="logout()" style="margin-top:16px;width:100%;background:rgba(244,63,94,0.08);border:1px solid rgba(244,63,94,0.2);color:#f87171;border-radius:10px;padding:10px;cursor:pointer;font-size:13px;font-weight:600;font-family:inherit">🚪 Logout</button>
+    </div>`;
+  document.body.appendChild(modal);
+  modal.addEventListener("click", e => { if(e.target===modal) modal.remove(); });
+}
+
+function logout() {
+  currentUser = null; allTxns = []; activeFilter = null;
+  [barChart,pieChart,timeChart].forEach(c=>{if(c)c.destroy();});
+  barChart=pieChart=timeChart=null;
+  // Clear all form fields
+  document.getElementById("file-input").value="";
+  document.getElementById("login-phone").value="";
+  document.getElementById("login-name").value="";
+  document.getElementById("login-profession").value="";
+  document.getElementById("login-error").style.display="none";
+  document.getElementById("btn-login").disabled=true;
+  document.getElementById("btn-login").textContent="Enter mobile number";
+  closeDrawer();
+  showScreen("login");
+}
+
+// Allow Enter key on login fields
+document.addEventListener("DOMContentLoaded", () => {
+  document.getElementById("login-phone").addEventListener("keydown", e => { if(e.key==="Enter") document.getElementById("login-name").focus(); });
+  document.getElementById("login-name").addEventListener("keydown",  e => { if(e.key==="Enter") document.getElementById("login-profession").focus(); });
+  // Only allow digits in phone
+  document.getElementById("login-phone").addEventListener("input", e => { e.target.value = e.target.value.replace(/[^0-9]/g,"").slice(0,10); checkLoginReady(); });
+  document.getElementById("login-name").addEventListener("input", checkLoginReady);
+
+function checkLoginReady() {
+    const phone      = document.getElementById("login-phone").value.trim();
+    const name       = document.getElementById("login-name").value.trim();
+    const profession = document.getElementById("login-profession").value.trim();
+    const btn        = document.getElementById("btn-login");
+    const ready      = phone.length === 10 && name.length >= 2 && profession.length >= 2;
+    btn.disabled     = !ready;
+    if (phone.length < 10)       btn.textContent = phone.length === 0 ? "Enter mobile number" : `${phone.length}/10 digits`;
+    else if (name.length < 2)    btn.textContent = "Enter your name";
+    else if (profession.length < 2) btn.textContent = "Enter your profession";
+    else                         btn.textContent = "Continue →";
+  }
+  document.getElementById("login-profession").addEventListener("keydown", e => { if(e.key==="Enter") doLogin(); });
+  document.getElementById("login-profession").addEventListener("input", checkLoginReady);
+  showScreen("login");
+});
+
+// ── STATE ─────────────────────────────────────────────────────────────────────
+let allTxns=[], activeFilter=null, barChart=null, pieChart=null, timeChart=null;
+
+// ── EVENTS ────────────────────────────────────────────────────────────────────
+document.getElementById("file-input").addEventListener("change",e=>{if(e.target.files[0])handleFile(e.target.files[0]);});
+const dz=document.getElementById("dropzone");
+dz.addEventListener("dragover",e=>{e.preventDefault();dz.classList.add("drag");});
+dz.addEventListener("dragleave",()=>dz.classList.remove("drag"));
+dz.addEventListener("drop",e=>{e.preventDefault();dz.classList.remove("drag");if(e.dataTransfer.files[0])handleFile(e.dataTransfer.files[0]);});
+
+function showErr(msg){const e=document.getElementById("error-box");e.textContent=msg;e.style.display="block";}
+function setProgress(pct,msg){
+  document.getElementById("prog-fill").style.width=pct+"%";
+  document.getElementById("prog-pct").textContent=pct+"%";
+  if(msg)document.getElementById("proc-msg").textContent=msg;
+}
+// show() replaced by showScreen() above
+
+async function handleFile(file){
+  document.getElementById("error-box").style.display="none";
+  if(!file.name.toLowerCase().endsWith(".csv")){showErr("Please upload a CSV file only.");return;}
+  showScreen("processing");setProgress(20,"Reading file…");
+  const text=await file.text();
+  setProgress(55,"Parsing transactions…");
+  const txns=parseCSV(text);
+  if(!txns.length){showScreen("upload");showErr("No transactions found. Make sure the CSV has Date, Description, Amount columns.");return;}
+  setProgress(85,"Building dashboard…");
+  allTxns=txns;
+  setTimeout(()=>{setProgress(100,"Done!");setTimeout(()=>renderDashboard(),300);},400);
+}
+
+function loadSample(){
+  document.getElementById("error-box").style.display="none";
+  showScreen("processing");setProgress(30,"Loading sample data…");
+  allTxns=SAMPLE;
+  setTimeout(()=>{setProgress(100,"Done!");setTimeout(()=>renderDashboard(),300);},500);
+}
+
+function reset(){
+  allTxns=[];activeFilter=null;
+  [barChart,pieChart,timeChart].forEach(c=>{if(c)c.destroy();});
+  barChart=pieChart=timeChart=null;
+  document.getElementById("file-input").value="";
+  showScreen("upload");
+}
+
+// ── RENDER ────────────────────────────────────────────────────────────────────
+function renderDashboard(){
+  showScreen("dashboard");
+
+  const income  = allTxns.filter(t=>t.category==="Income").reduce((s,t)=>s+t.amount,0);
+  const spend   = allTxns.filter(t=>t.category!=="Income").reduce((s,t)=>s+t.amount,0);
+  const savings = income - spend;
+  const months  = [...new Set(allTxns.map(t=>(t.date||"").slice(3,10)))].filter(Boolean).length||1;
+
+  // ── Summary cards ──
+  document.getElementById("summary-row").innerHTML=[
+    {label:"Total Income",   value:`₹${Math.round(income).toLocaleString("en-IN")}`,  sub:`${allTxns.filter(t=>t.category==="Income").length} credits`,  accent:"#10b981", icon:"💰"},
+    {label:"Total Spend",    value:`₹${Math.round(spend).toLocaleString("en-IN")}`,   sub:`${allTxns.filter(t=>t.category!=="Income").length} debits`,    accent:"#f43f5e", icon:"💸"},
+    {label:"Net Savings",    value:`₹${Math.abs(Math.round(savings)).toLocaleString("en-IN")}`, sub:savings>=0?"Surplus this period":"Deficit this period", accent:savings>=0?"#10b981":"#f43f5e", icon:savings>=0?"📈":"📉"},
+    {label:"Monthly Avg Spend", value:`₹${Math.round(spend/months).toLocaleString("en-IN")}`, sub:`Over ${months} month(s)`, accent:"#8b5cf6", icon:"📅"},
+  ].map(c=>`<div class="s-card" style="--accent:${c.accent}">
+    <div class="sc-icon">${c.icon}</div>
+    <div class="sc-label">${c.label}</div>
+    <div class="sc-value">${c.value}</div>
+    <div class="sc-sub">${c.sub}</div>
+  </div>`).join("");
+
+  // ── Income vs Spend bar ──
+  const total = income + spend;
+  const iPct  = total ? Math.round(income/total*100) : 0;
+  const sPct  = total ? Math.round(spend/total*100)  : 0;
+  const savPct = income ? Math.round(savings/income*100) : 0;
+  const savColor = savings>=0?"rgba(16,185,129,0.15)":"rgba(244,63,94,0.15)";
+  const savTextColor = savings>=0?"#10b981":"#f43f5e";
+  document.getElementById("ivs-bar").innerHTML=`
+    <h3>Income vs Spend</h3>
+    <div class="ivs-track">
+      <div class="ivs-income" style="width:${iPct}%"></div>
+      <div class="ivs-spend"  style="width:${sPct}%"></div>
+    </div>
+    <div class="ivs-labels">
+      <div class="ivs-label"><div class="ivs-dot" style="background:#10b981"></div><span>Income <span class="ivs-val">₹${Math.round(income).toLocaleString("en-IN")}</span><span class="ivs-pct">${iPct}%</span></span></div>
+      <div class="ivs-label"><div class="ivs-dot" style="background:#f43f5e"></div><span>Spend <span class="ivs-val">₹${Math.round(spend).toLocaleString("en-IN")}</span><span class="ivs-pct">${sPct}%</span></span></div>
+      <div class="savings-chip" style="background:${savColor};color:${savTextColor}">${savings>=0?"💚 Saving":"🔴 Overspending"} ${Math.abs(savPct)}% of income</div>
+    </div>`;
+
+  // ── Category map (exclude Income) ──
+  const catMap={};
+  allTxns.filter(t=>t.category!=="Income").forEach(t=>{
+    const c=t.category||"Other";
+    if(!catMap[c])catMap[c]={total:0,count:0,txns:[]};
+    catMap[c].total+=t.amount; catMap[c].count++; catMap[c].txns.push(t);
+  });
+  const sorted=Object.entries(catMap).sort((a,b)=>b[1].total-a[1].total);
+
+  // ── Category cards ──
+  document.getElementById("cat-grid").innerHTML=sorted.map(([name,data])=>{
+    const m=CATS[name]||{icon:"📦",color:"#6b7280"};
+    const pct=Math.round(data.total/spend*100);
+    return `<div class="cat-card" id="cc_${name.replace(/\W/g,"_")}" onclick="filterCat('${name}')">
+      <div class="cc-bar" style="width:${pct}%;background:${m.color}"></div>
+      <div class="cc-top">
+        <span class="cc-icon">${m.icon}</span>
+        <span class="cc-pct" style="color:${m.color};background:${m.color}22">${pct}%</span>
+      </div>
+      <div class="cc-name">${name}</div>
+      <div class="cc-amount" style="color:${m.color}">₹${Math.round(data.total).toLocaleString("en-IN")}</div>
+      <div class="cc-count">${data.count} txn${data.count!==1?"s":""}</div>
+    </div>`;
+  }).join("");
+
+  renderCharts(sorted, spend);
+  renderTimeChart();
+  renderTxns(allTxns.slice().sort((a,b)=>b.amount-a.amount).slice(0,30),"All Transactions");
+}
+
+function renderCharts(sorted, spend){
+  if(barChart)barChart.destroy();
+  if(pieChart)pieChart.destroy();
+  const top=sorted.slice(0,10);
+  const bWrap=document.getElementById("bar-wrap");
+  bWrap.style.height=Math.max(260,top.length*40+60)+"px";
+  barChart=new Chart(document.getElementById("bar-chart"),{
+    type:"bar",
+    data:{labels:top.map(([n])=>n),datasets:[{data:top.map(([,d])=>Math.round(d.total)),
+      backgroundColor:top.map(([n])=>CATS[n]?.color||"#6b7280"),borderRadius:5,borderSkipped:false}]},
+    options:{indexAxis:"y",responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false},tooltip:{callbacks:{label:v=>`₹${Number(v.raw).toLocaleString("en-IN")}`}}},
+      scales:{x:{ticks:{color:"rgba(255,255,255,0.35)",font:{size:10},callback:v=>`₹${(v/1000).toFixed(0)}k`},grid:{color:"rgba(255,255,255,0.05)"}},
+              y:{ticks:{color:"rgba(255,255,255,0.55)",font:{size:10}},grid:{display:false}}}}
+  });
+  pieChart=new Chart(document.getElementById("pie-chart"),{
+    type:"doughnut",
+    data:{labels:sorted.map(([n])=>n),datasets:[{data:sorted.map(([,d])=>Math.round(d.total)),
+      backgroundColor:sorted.map(([n])=>CATS[n]?.color||"#6b7280"),borderWidth:2,borderColor:"#111827"}]},
+    options:{responsive:true,maintainAspectRatio:false,cutout:"58%",
+      plugins:{legend:{display:false},tooltip:{callbacks:{label:v=>`${v.label}: ₹${Number(v.raw).toLocaleString("en-IN")} (${Math.round(v.raw/spend*100)}%)`}}}}
+  });
+}
+
+function renderTimeChart(){
+  if(timeChart)timeChart.destroy();
+  // Build daily cumulative spend
+  const debits=allTxns.filter(t=>t.category!=="Income" && t.date);
+  const dailyMap={};
+  debits.forEach(t=>{ dailyMap[t.date]=(dailyMap[t.date]||0)+t.amount; });
+  const days=Object.keys(dailyMap).sort((a,b)=>{
+    const pa=a.split("/"),pb=b.split("/");
+    return new Date(pa[2],pa[1]-1,pa[0])-new Date(pb[2],pb[1]-1,pb[0]);
+  });
+  let cum=0;
+  const cumData=days.map(d=>{cum+=dailyMap[d];return Math.round(cum);});
+  const dailySpend=days.map(d=>Math.round(dailyMap[d]));
+
+  timeChart=new Chart(document.getElementById("time-chart"),{
+    type:"line",
+    data:{
+      labels:days,
+      datasets:[
+        {label:"Cumulative Spend",data:cumData,borderColor:"#6366f1",backgroundColor:"rgba(99,102,241,0.08)",borderWidth:2,pointRadius:0,pointHoverRadius:4,fill:true,tension:0.3,yAxisID:"y"},
+        {label:"Daily Spend",data:dailySpend,borderColor:"#f97316",backgroundColor:"rgba(249,115,22,0.15)",borderWidth:1.5,pointRadius:0,pointHoverRadius:4,fill:true,tension:0.1,type:"bar",yAxisID:"y1"},
+      ]
+    },
+    options:{responsive:true,maintainAspectRatio:false,interaction:{mode:"index",intersect:false},
+      plugins:{legend:{labels:{color:"rgba(255,255,255,0.5)",font:{size:11},boxWidth:12,padding:16}},
+        tooltip:{callbacks:{label:v=>`${v.dataset.label}: ₹${Number(v.raw).toLocaleString("en-IN")}`}}},
+      scales:{
+        x:{ticks:{color:"rgba(255,255,255,0.3)",font:{size:9},maxTicksLimit:12},grid:{color:"rgba(255,255,255,0.04)"}},
+        y:{position:"left",ticks:{color:"rgba(255,255,255,0.35)",font:{size:9},callback:v=>`₹${(v/1000).toFixed(0)}k`},grid:{color:"rgba(255,255,255,0.04)"}},
+        y1:{position:"right",ticks:{color:"rgba(249,115,22,0.5)",font:{size:9},callback:v=>`₹${(v/1000).toFixed(0)}k`},grid:{display:false}},
+      }}
+  });
+}
+
+function renderTxns(txns,title){
+  document.getElementById("txn-title").textContent=title;
+  document.getElementById("txn-list").innerHTML=txns.slice(0,30).map(t=>{
+    const m=CATS[t.category]||{icon:"📦",color:"#6b7280"};
+    const amtClass=t.isCredit?"credit":"debit";
+    const prefix=t.isCredit?"+":"−";
+    return `<div class="txn-row">
+      <div class="txn-left">
+        <div class="txn-icon" style="background:${m.color}18;border:1px solid ${m.color}33">${m.icon}</div>
+        <div>
+          <div class="txn-desc">${t.description.slice(0,44)}</div>
+          <div class="txn-meta">
+            <span class="txn-date">${t.date}</span>
+            <span class="txn-cat" style="color:${m.color};background:${m.color}22" onclick="filterCat('${t.category}')">${t.category}</span>
+          </div>
+        </div>
+      </div>
+      <span class="txn-amount ${amtClass}">${prefix}₹${Number(t.amount).toLocaleString("en-IN")}</span>
+    </div>`;
+  }).join("");
+}
+
+function filterCat(name){
+  if(activeFilter===name){clearFilter();return;}
+  activeFilter=name;
+  document.getElementById("btn-clear").style.display="inline";
+  document.getElementById("cat-section-title").textContent=`Spend by Category — filtering: ${name}`;
+  document.querySelectorAll(".cat-card").forEach(el=>{el.style.opacity="0.3";el.classList.remove("active");});
+  const el=document.getElementById("cc_"+name.replace(/\W/g,"_"));
+  if(el){el.style.opacity="1";el.classList.add("active");el.style.borderColor=CATS[name]?.color||"#fff";}
+  const txns=allTxns.filter(t=>t.category===name).sort((a,b)=>b.amount-a.amount);
+  const m=CATS[name]||{icon:"📂"};
+  renderTxns(txns,`${m.icon} ${name} — ${txns.length} transactions`);
+}
+
+function clearFilter(){
+  activeFilter=null;
+  document.getElementById("btn-clear").style.display="none";
+  document.getElementById("cat-section-title").textContent="Spend by Category";
+  document.querySelectorAll(".cat-card").forEach(el=>{el.style.opacity="1";el.classList.remove("active");el.style.borderColor="rgba(255,255,255,0.06)";});
+  renderTxns(allTxns.slice().sort((a,b)=>b.amount-a.amount).slice(0,30),"All Transactions");
+}
+</script>
+</body>
+</html>
